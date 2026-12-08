@@ -24,7 +24,7 @@ A live repo containing reusable components and snippts by Story Lab. This repo i
 
 ### 🌃 initDarkModeIframe
 
-Initializes dark mode inside an iframe, synchronizing with the parent site or system preferences.
+Initialises dark mode inside an iframe, following the parent page.
 
 ```ts
 import { initDarkModeIframe } from "@abcnews/components-storylab";
@@ -33,6 +33,14 @@ import { initDarkModeIframe } from "@abcnews/components-storylab";
 // of the wrong background colour.
 initDarkModeIframe();
 ```
+
+The scheme comes from, in priority order:
+
+1. A `{ type: 'data-scheme', value: 'light' | 'dark' }` postMessage from the parent window.
+2. The URL: `dark=true|false` (added by Odyssey) or `scheme=light|dark`.
+3. `prefers-color-scheme`.
+
+On `<html>` it sets `data-scheme="light|dark"` for your styles to target, a matching `color-scheme`, and a transparent background. It returns a function that removes its listeners.
 
 ### 🌏 MapLibre
 
