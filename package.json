@@ -1,6 +1,6 @@
 {
   "name": "@abcnews/components-storylab",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "scripts": {
     "dev": "npm run storybook",
     "build": "npm run prepack",
@@ -12,7 +12,8 @@
     "test:unit": "vitest",
     "test": "npm run test:unit -- --run",
     "storybook": "export AUNTY_HOST=${AUNTY_HOST:-localhost} && storybook dev -p 6006 --host $AUNTY_HOST --ci",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "release": "release-it"
   },
   "files": [
     "dist",
@@ -50,6 +51,7 @@
     "maplibre-gl": "^5.16.0",
     "playwright": "^1.57.0",
     "publint": "^0.3.15",
+    "release-it": "^21.0.3",
     "sass-embedded": "^1.97.2",
     "storybook": "^10.1.11",
     "svelte": "^5.45.6",
@@ -64,5 +66,11 @@
   ],
   "license": "MIT",
   "homepage": "https://github.com/abcnews/components-storylab",
-  "repository": "github:abcnews/components-storylab"
+  "repository": "github:abcnews/components-storylab",
+  "release-it": {
+    "github": {
+      "release": true,
+      "web": true
+    }
+  }
 }
