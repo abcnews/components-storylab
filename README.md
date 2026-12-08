@@ -40,7 +40,7 @@ The scheme comes from, in priority order:
 2. The URL: `dark=true|false` (added by Odyssey) or `scheme=light|dark`.
 3. `prefers-color-scheme`.
 
-On `<html>` it sets `data-scheme="light|dark"` for your styles to target, a matching `color-scheme`, and a transparent background. It returns a function that removes its listeners.
+It sets `data-scheme="light|dark"` on `<body>` for your styles to target (matching Odyssey), and on `<html>` a matching `color-scheme` and a transparent background. Safari needs that `color-scheme` on `<html>` to keep the iframe transparent. It returns a function that removes its listeners.
 
 ### 🌏 MapLibre
 

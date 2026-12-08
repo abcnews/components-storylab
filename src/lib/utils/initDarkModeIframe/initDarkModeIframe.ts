@@ -25,9 +25,19 @@ export default function initDarkModeIframe(): () => void {
   // 1. Transparent background so the parent page shows through
   rootEl.style.setProperty('background-color', 'transparent');
 
+  let currentScheme: ColourScheme | undefined;
+  const applyBodyScheme = () => {
+    if (document.body && currentScheme) document.body.dataset.scheme = currentScheme;
+  };
+  // <body> may not exist yet if this runs from a <script> in <head>
+  if (!document.body) document.addEventListener('DOMContentLoaded', applyBodyScheme, { once: true });
+
   const setScheme = (scheme: ColourScheme) => {
-    rootEl.dataset.scheme = scheme;
-    // Must match the parent's <iframe> color-scheme, or browsers paint an opaque background
+    currentScheme = scheme;
+    // data-scheme goes on <body>, matching Odyssey and our other platforms
+    applyBodyScheme();
+    // color-scheme goes on <html>, and must match the parent's <iframe> color-scheme, or browsers
+    // (Safari especially) paint an opaque background instead of staying transparent
     rootEl.style.setProperty('color-scheme', scheme);
   };
 
@@ -61,5 +71,6 @@ export default function initDarkModeIframe(): () => void {
   return () => {
     darkQuery.removeEventListener('change', onPreferenceChange);
     window.removeEventListener('message', onMessage);
+    document.removeEventListener('DOMContentLoaded', applyBodyScheme);
   };
 }
