@@ -1,28 +1,65 @@
-/**
- * Initializes dark mode inside an iframe, synchronizing with the parent site or system preferences.
- *
- * The function follows this priority:
- * 1. **URL Parameter**: Uses `?scheme=light|dark` if provided (required for Odysseys).
- * 2. Observes the `data-scheme` attribute for instant synchronization.
- *
- * Provies a data-scheme attribute on the root that you can target.
- */
-export default function initDarkModeIframe() {
-  const doc = document.documentElement;
-  const setScheme = (isDark: boolean) =>
-    (doc.dataset["scheme"] = isDark ? "dark" : "light");
+export type ColourScheme = 'light' | 'dark';
 
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("scheme")) {
-    // if the iframe has a hard-coded "scheme" in the url, just use that
-    // these must be used in Odysseys, otherwise we'll get the site-wide theme.
-    setScheme(params.get("scheme") === "dark");
-  } else {
-    // use prefers-colour-scheme in other cases. Works in news web, app, and
-    // when the colour preference has been overridden by the site controls.
-    setScheme(window.matchMedia("(prefers-color-scheme: dark)").matches);
-    window
-      .matchMedia("(prefers-color-scheme: dark)")
-      .addEventListener("change", (e) => setScheme(e.matches));
-  }
+/** postMessage type the parent sends to set the scheme */
+export const SCHEME_MESSAGE_TYPE = 'data-scheme';
+
+export type SchemeMessage = { type: typeof SCHEME_MESSAGE_TYPE; value: ColourScheme };
+
+const isColourScheme = (value: unknown): value is ColourScheme => value === 'light' || value === 'dark';
+
+/** Scheme from the URL, if any. Odyssey needs this because Safari doesn't pass the parent's color-scheme through. */
+export const getUrlScheme = (search = window.location.search): ColourScheme | undefined => {
+  const params = new URLSearchParams(search);
+  const darkParam = params.get('dark');
+  if (darkParam === 'true') return 'dark';
+  if (darkParam === 'false') return 'light';
+
+  const schemeParam = params.get('scheme');
+  return isColourScheme(schemeParam) ? schemeParam : undefined;
+};
+
+/** Call as early as possible to avoid a flash of the wrong background. */
+export default function initDarkModeIframe(): () => void {
+  const rootEl = document.documentElement;
+
+  // 1. Transparent background so the parent page shows through
+  rootEl.style.setProperty('background-color', 'transparent');
+
+  const setScheme = (scheme: ColourScheme) => {
+    rootEl.dataset.scheme = scheme;
+    // Must match the parent's <iframe> color-scheme, or browsers paint an opaque background
+    rootEl.style.setProperty('color-scheme', scheme);
+  };
+
+  let isSetByParent = false;
+
+  // 2. Initial scheme from the URL, else the system preference
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const urlScheme = getUrlScheme();
+  if (urlScheme) isSetByParent = true;
+  setScheme(urlScheme ?? (darkQuery.matches ? 'dark' : 'light'));
+
+  // 3. Follow system preference changes until the parent sets the scheme
+  const onPreferenceChange = (event: MediaQueryListEvent) => {
+    if (isSetByParent) return;
+    setScheme(event.matches ? 'dark' : 'light');
+  };
+  darkQuery.addEventListener('change', onPreferenceChange);
+
+  // 4. Follow scheme messages from the parent, same { type, value } shape as embed-size
+  const onMessage = (event: MessageEvent) => {
+    if (event.source !== window.parent) return;
+
+    const { type, value } = (event.data ?? {}) as Partial<SchemeMessage>;
+    if (type !== SCHEME_MESSAGE_TYPE || !isColourScheme(value)) return;
+
+    isSetByParent = true;
+    setScheme(value);
+  };
+  window.addEventListener('message', onMessage);
+
+  return () => {
+    darkQuery.removeEventListener('change', onPreferenceChange);
+    window.removeEventListener('message', onMessage);
+  };
 }
